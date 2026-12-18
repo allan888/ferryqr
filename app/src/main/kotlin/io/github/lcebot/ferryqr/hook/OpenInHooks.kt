@@ -161,7 +161,9 @@ internal object OpenInHooks {
     }
 
     private fun register(current: Installed, context: Context, handoff: Handoff) {
-        val filter = IntentFilter(OpenInProtocol.ACTION_HANDOFF)
+        val filter = IntentFilter(OpenInProtocol.ACTION_HANDOFF).apply {
+            if (context.packageName == OpenInApps.WECHAT) addAction(OpenInProtocol.ACTION_PROBE)
+        }
         val receiver = HandoffReceiver(handoff)
         if (current.retired) return
         // The permission is FerryQR's own signature permission, so only FerryQR can reach these.
@@ -214,7 +216,7 @@ private class HandoffReceiver(private val handoff: Handoff) : BroadcastReceiver(
     private var lastResult = OpenInProtocol.RESULT_DECLINED
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != OpenInProtocol.ACTION_HANDOFF) return
+        if (intent.action != OpenInProtocol.ACTION_HANDOFF && intent.action != OpenInProtocol.ACTION_PROBE) return
         resultCode = try {
             answer(context, intent)
         } catch (t: Throwable) {
@@ -225,6 +227,7 @@ private class HandoffReceiver(private val handoff: Handoff) : BroadcastReceiver(
 
     private fun answer(context: Context, intent: Intent): Int {
         if (!permissionIsFerryQRs(context)) return OpenInProtocol.RESULT_DECLINED
+        if (intent.action == OpenInProtocol.ACTION_PROBE) return OpenInProtocol.RESULT_READY
         val id = intent.getLongExtra(OpenInProtocol.EXTRA_ID, 0L)
         if (id != 0L && id == lastId) return lastResult
         val result = if (handoff.accept(intent)) OpenInProtocol.RESULT_ACCEPTED else OpenInProtocol.RESULT_DECLINED

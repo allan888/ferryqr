@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import io.github.lcebot.ferryqr.content.SensitiveKind
+import io.github.lcebot.ferryqr.openin.OpenInApps
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.flow.Flow
@@ -147,7 +148,10 @@ class AppSettings private constructor(context: Context) {
      * result. Slower, but it works when the result cannot be replaced in that app's version.
      */
     fun cameraFeed(pkg: String): Setting<Boolean> =
-        cameraFeeds.computeIfAbsent(pkg) { flag(openIn, CAMERA_FEED_KEY + it) }
+        cameraFeeds.computeIfAbsent(pkg) {
+            // WeChat 8.0.80 can return the placeholder even when the constructor hook installs.
+            flag(openIn, CAMERA_FEED_KEY + it, default = it == OpenInApps.WECHAT)
+        }
 
     /**
      * Whether the create page starts with the format chosen there last, and that choice. Choices are

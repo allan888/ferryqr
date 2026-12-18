@@ -16,6 +16,10 @@ internal object OpenInProtocol {
     /** Declared by FerryQR with signature protection; the receivers require it of the sender. */
     const val PERMISSION = "io.github.lcebot.ferryqr.permission.OPEN_IN"
 
+    /** No content. Only a compatible, live receiver answers this version of the probe. */
+    const val ACTION_PROBE = "io.github.lcebot.ferryqr.action.PROBE_V1"
+    const val RESULT_READY = 0x46515201
+
     /** Answered by the app's main process, which then opens [EXTRA_TEXT] or [EXTRA_IMAGE]. */
     const val ACTION_HANDOFF = "io.github.lcebot.ferryqr.action.HANDOFF"
 

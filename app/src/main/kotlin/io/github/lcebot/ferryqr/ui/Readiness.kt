@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -26,12 +27,13 @@ import kotlinx.coroutines.launch
  */
 @Composable
 internal fun RefreshAppFactsOnResume(alsoRead: suspend () -> Unit = {}) {
+    val app = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val read by rememberUpdatedState(alsoRead)
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             InstalledApps.invalidate()
-            launch { OpenInModule.refresh() }
+            launch { OpenInModule.refresh(app) }
             read()
         }
     }

@@ -26,6 +26,8 @@ Some codes lead to a feature or page inside an app only when that app's own scan
 2. Restart those apps.
 3. Open FerryQR and check in the settings, at the top left of the scanner, that the module is active for each app.
 
+If the framework service is unavailable, FerryQR checks for the module in a running WeChat process without sending any scan data. “Module responded, framework service disconnected” means supported codes can still go directly to WeChat. Restart WeChat after updating FerryQR to load the new module. If WeChat has stopped, open it before returning to FerryQR.
+
 ## Privacy
 
 FerryQR has no internet access: what it scans, keeps and creates is processed and stored on the phone only, and the settings can keep codes that may hold sensitive information out of history. FerryQR asks for the permissions below for these features.

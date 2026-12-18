@@ -232,7 +232,7 @@ private fun AppSettingItem(app: AppSetting, installed: Boolean?, shape: Shape) {
     val cameraFeedSetting = remember(app.pkg) { settings.cameraFeed(app.pkg) }
     val cameraFeed by cameraFeedSetting.flow.collectAsStateWithLifecycle()
     val method = app.fixed ?: if (cameraFeed) Method.Camera else Method.Direct
-    val working = installed == true && (state == ModuleState.Loaded || state == ModuleState.Enabled)
+    val working = installed == true && state.takesContent
     val status = when (installed) {
         null -> ""
         false -> stringResource(R.string.app_not_installed)
@@ -241,6 +241,7 @@ private fun AppSettingItem(app: AppSetting, installed: Boolean?, shape: Shape) {
             ModuleState.Inactive -> stringResource(R.string.module_inactive)
             ModuleState.OutOfScope -> stringResource(R.string.module_out_of_scope)
             ModuleState.Enabled -> stringResource(R.string.module_enabled, name)
+            ModuleState.ReceiverReady -> stringResource(R.string.module_receiver_ready)
             ModuleState.Loaded -> stringResource(R.string.module_active)
             ModuleState.Outdated -> stringResource(R.string.module_outdated, name)
         }

@@ -47,7 +47,7 @@ private const val TAG = "FerryQR"
 /** How long after FerryQR starts the framework may still be handing its service over. */
 private const val BIND_GRACE_MS = 2000L
 
-/** What the LSPosed framework reports about the module in one app. */
+/** Readiness from the framework or a live receiver. */
 enum class ModuleState {
     /** Not known yet: the framework may still be handing its service over as FerryQR starts. */
     Unknown,
@@ -64,6 +64,9 @@ enum class ModuleState {
     /** The module is loaded in the running app. */
     Loaded,
 
+    /** WeChat answered the probe while the framework service was unavailable. */
+    ReceiverReady,
+
     /** The running app still holds the FerryQR from before an update, until it restarts. */
     Outdated,
     ;
@@ -73,14 +76,30 @@ enum class ModuleState {
      * app is running, unless the running app still holds an older FerryQR, which may not understand
      * this one and waits for a restart.
      */
-    val takesContent: Boolean get() = this == Enabled || this == Loaded
+    val takesContent: Boolean get() = this == Enabled || this == Loaded || this == ReceiverReady
+}
+
+/** A connected framework always has the last word, including exclusions and stale hooks. */
+internal fun moduleState(
+    pkg: String,
+    scope: Set<String>?,
+    current: Boolean?,
+    probeResult: Int,
+    waiting: Boolean,
+): ModuleState = when {
+    scope == null && pkg == OpenInApps.WECHAT && probeResult == OpenInProtocol.RESULT_READY ->
+        ModuleState.ReceiverReady
+    scope == null -> if (waiting) ModuleState.Unknown else ModuleState.Inactive
+    pkg !in scope -> ModuleState.OutOfScope
+    current == null -> ModuleState.Enabled
+    current -> ModuleState.Loaded
+    else -> ModuleState.Outdated
 }
 
 /**
  * FerryQR's end of the optional LSPosed module in other apps. Whether the module is enabled for an
  * app comes from the framework itself, through the libxposed service it hands FerryQR when FerryQR
- * starts, so it is known whether or not the app is running. Without the module there is no service,
- * nothing answers a handoff, and every call quietly comes to nothing.
+ * starts. Without that service, only a live WeChat receiver can confirm readiness.
  */
 object OpenInModule {
     private val main = Handler(Looper.getMainLooper())
@@ -139,9 +158,41 @@ object OpenInModule {
      * Asks the framework again. The scope and the running apps change while FerryQR stays open, as
      * when the user returns from LSPosed or an app restarts.
      */
-    suspend fun refresh() = withContext(framework) { update() }
+    suspend fun refresh(context: Context) = withContext(framework) {
+        application = context.applicationContext
+        update()
+    }
+
+    // Accessed only on frameworkThread. A new check supersedes every older result and timeout.
+    private var application: Context? = null
+    private var generation = 0L
+
+    private fun probeWeChat(context: Context, check: Long) {
+        val deadline = SystemClock.uptimeMillis() + BIND_GRACE_MS
+        fun finish(result: Int) {
+            frameworkThread.execute {
+                if (check != generation || service.value != null) return@execute
+                generation++
+                val answer = if (SystemClock.uptimeMillis() <= deadline) result else RESULT_UNANSWERED
+                val remaining = BIND_GRACE_MS - (SystemClock.elapsedRealtime() - listeningSince)
+                publish(probeResult = answer, waiting = remaining > 0)
+                if (remaining > 0) {
+                    val current = generation
+                    main.postDelayed({
+                        frameworkThread.execute {
+                            if (current == generation && service.value == null) publish(probeResult = answer)
+                        }
+                    }, remaining)
+                }
+            }
+        }
+        main.postAtTime({ finish(RESULT_UNANSWERED) }, deadline)
+        val probe = Intent(OpenInProtocol.ACTION_PROBE).addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY)
+        send(context, OpenInApps.WECHAT, probe, ::finish)
+    }
 
     private fun update() {
+        val check = ++generation
         val bound = service.value
         var scope = emptySet<String>()
         // Each main process, named after its package, and whether any copy of it runs current code.
@@ -165,21 +216,25 @@ object OpenInModule {
             // The service went away or was replaced while it was asked; the newer update decides.
             if (service.value !== bound) return
         }
-        val waiting = BIND_GRACE_MS - (SystemClock.elapsedRealtime() - listeningSince)
-        // Still within the time the framework takes to hand its service over, so ask again after it.
-        if (bound == null && waiting > 0) main.postDelayed({ frameworkThread.execute { update() } }, waiting)
+        if (bound == null) {
+            // Probe immediately so a scan during framework startup can still reach WeChat.
+            val context = application
+            if (context != null) probeWeChat(context, check)
+            else publish()
+            return
+        }
+        publish(scope, running)
+    }
+
+    private fun publish(
+        scope: Set<String>? = null,
+        running: Map<String, Boolean> = emptyMap(),
+        probeResult: Int = RESULT_UNANSWERED,
+        waiting: Boolean = false,
+    ) {
         val ready = HashSet<String>()
         for (app in OpenInApps.all) {
-            val state = when {
-                bound == null && waiting > 0 -> ModuleState.Unknown
-                bound == null -> ModuleState.Inactive
-                app.pkg !in scope -> ModuleState.OutOfScope
-                else -> when (running[app.pkg]) {
-                    null -> ModuleState.Enabled
-                    true -> ModuleState.Loaded
-                    false -> ModuleState.Outdated
-                }
-            }
+            val state = moduleState(app.pkg, scope, running[app.pkg], probeResult, waiting)
             stateFlow(app.pkg).value = state
             if (state.takesContent) ready += app.pkg
         }

@@ -96,7 +96,7 @@ class CardHolder(
             builtFor = null
             if (source == null || !keep) _card.value = null
         }
-        if (source != null) scope.launch { OpenInModule.refresh() }
+        if (source != null) scope.launch { OpenInModule.refresh(app) }
     }
 
     /** Shows [card], already built for [source] from [env], and builds it again only once that changes. */
@@ -106,6 +106,6 @@ class CardHolder(
             builtFor = Basis(env.ready, languages.value)
             _card.value = card
         }
-        scope.launch { OpenInModule.refresh() }
+        scope.launch { OpenInModule.refresh(app) }
     }
 }

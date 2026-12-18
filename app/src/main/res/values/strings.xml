@@ -207,14 +207,15 @@
     <string name="app_not_installed">Not installed</string>
     <string name="module_active">Module active</string>
     <string name="module_checking">Checking…</string>
+    <string name="module_receiver_ready">Module responded, framework service disconnected</string>
     <string name="module_inactive">FerryQR is not enabled in LSPosed</string>
     <string name="module_out_of_scope">Not in the FerryQR scope in LSPosed</string>
     <string name="module_enabled">Enabled. If %1$s was already open, restart it once.</string>
     <string name="module_outdated">Restart %1$s to load the updated FerryQR</string>
     <string name="method_direct">Direct</string>
     <string name="method_camera">Camera</string>
-    <string name="method_direct_desc">Ferries the content straight past the app’s own scanner. Faster, and the one to choose first.</string>
-    <string name="method_camera_desc">Shows the code to the app’s camera to scan again. It relies on the Android camera alone, which makes it the fallback.</string>
+    <string name="method_direct_desc">Pass the result directly. If WeChat shows FERRYQR followed by a code, switch to the camera feed.</string>
+    <string name="method_camera_desc">Show the code in the camera feed for automatic scanning. This is the default for WeChat.</string>
     <string name="method_didi_reason">Camera only. DiDi renames its scanner code in every update, so content cannot be ferried to it directly.</string>
     <string name="method_meituan_reason">Direct only. The Meituan scan screen reliably takes the content ferried to it, so its camera is not needed.</string>
     <string name="settings_display_title">Display</string>

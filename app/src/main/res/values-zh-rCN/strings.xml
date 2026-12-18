@@ -202,14 +202,15 @@
     <string name="app_not_installed">未安装</string>
     <string name="module_active">模块已生效</string>
     <string name="module_checking">正在检查…</string>
+    <string name="module_receiver_ready">模块已注入，框架服务未连接</string>
     <string name="module_inactive">未在 LSPosed 中启用 FerryQR</string>
     <string name="module_out_of_scope">未在 LSPosed 中加入 FerryQR 的作用域</string>
     <string name="module_enabled">已启用。如果%1$s已经在运行，请重启一次。</string>
     <string name="module_outdated">请重启%1$s以加载更新后的 FerryQR</string>
     <string name="method_direct">直接传递</string>
     <string name="method_camera">相机画面</string>
-    <string name="method_direct_desc">跳过应用自身的扫描，把二维码内容直接传递给应用。速度更快，请优先选择。</string>
-    <string name="method_camera_desc">把二维码显示给应用的相机重新扫描。只依赖 Android 的相机接口，可作为备选。</string>
+    <string name="method_direct_desc">直接传递识别结果。若微信显示 FERRYQR 和一串编号，请改用“相机画面”。</string>
+    <string name="method_camera_desc">将二维码送入应用的相机画面，供应用自动识别。微信默认使用此方式。</string>
     <string name="method_didi_reason">仅支持相机画面。滴滴每次更新都会重新混淆扫码相关的代码，无法直接传递。</string>
     <string name="method_meituan_reason">仅支持直接传递。美团的扫码界面能稳定接收直接传递的内容，无需经过相机。</string>
     <string name="settings_display_title">显示</string>
